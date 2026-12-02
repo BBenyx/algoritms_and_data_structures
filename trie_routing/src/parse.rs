@@ -17,7 +17,7 @@ pub fn parse_ip(ip: &str, mut submask: u8) -> Vec<char> {
             binary_ip.push(bit);
         }
     }
-    
+
     assert_eq!(submask, 0, "The IP is shorter then the submask!");
     binary_ip
 }
