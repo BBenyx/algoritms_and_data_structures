@@ -1,3 +1,5 @@
+use crate::parse;
+
 struct Node {
     interface: bool,
     zero: Option<Box<Node>>,
@@ -26,29 +28,30 @@ impl RoutingTrie {
     }
 
     pub fn add_route(&mut self, ip: &str, submask: u8) {
-        let network_id = parse_ip(ip, submask);
+        let network_id = parse::parse_ip(ip, submask);
         Self::dps_add(&mut self.head, &network_id);
     }
 
     pub fn remove_route(&mut self, ip: &str, submask: u8) {
-        let network_id = parse_ip(ip, submask);
+        let network_id = parse::parse_ip(ip, submask);
         Self::dps_del(&mut self.head, &network_id);
     }
 
-    /*pub fn ip_match(&mut self, ip: &str, submask: u8) -> bool {
-
-
-        true
+    pub fn ip_match(&mut self, ip: &str, submask: u8) -> bool {
+        let network_id = parse::parse_ip(ip, submask);
+        Self::dps_matches(&mut self.head, &network_id)
     }
 
     fn dps_matches(current: &mut Box<Node>, ip: &[char]) -> bool {
         if ip.is_empty() {
             return current.interface
         }
-        match
-
-        true
-    }*/
+        if let Some(next) = Self::get_next(current, ip[0]) {
+            Self::dps_matches(next, &ip[1..])
+        } else {
+            false
+        }
+    }
 
     fn dps_add(current: &mut Box<Node>, ip: &[char]) {
         if ip.is_empty() {
@@ -105,27 +108,4 @@ impl Default for RoutingTrie {
     fn default() -> Self {
         Self::new()
     }
-}
-
-fn parse_ip(ip: &str, mut submask: u8) -> Vec<char> {
-    let split_ip: Vec<&str> = ip.split(".").collect();
-    let mut binary_ip: Vec<char> = Vec::new();
-
-    for octet in split_ip {
-        let num_octet = octet
-            .parse::<u8>()
-            .unwrap_or_else(|_| panic!("Invalid IP octet: {}", octet));
-        let binary_octet = format!("{:08b}", num_octet);
-
-        for bit in binary_octet.chars() {
-            if submask == 0 {
-                return binary_ip;
-            } else {
-                submask -= 1
-            }
-            binary_ip.push(bit);
-        }
-    }
-
-    binary_ip
 }
