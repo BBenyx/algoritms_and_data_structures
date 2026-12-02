@@ -35,48 +35,68 @@ impl RoutingTrie {
         Self::dps_del(&mut self.head, &network_id);
     }
 
+    /*pub fn ip_match(&mut self, ip: &str, submask: u8) -> bool {
+
+
+        true
+    }
+
+    fn dps_matches(current: &mut Box<Node>, ip: &[char]) -> bool {
+        if ip.is_empty() {
+            return current.interface
+        }
+        match
+
+        true
+    }*/
+
     fn dps_add(current: &mut Box<Node>, ip: &[char]) {
         if ip.is_empty() {
             current.interface = true;
             return;
         }
-        match ip[0] {
-            '0' => {
-                if current.zero.is_none() {
-                    current.zero = Some(Box::new(Node::new()));
-                }
-                if let Some(next) = current.zero.as_mut() {
-                    Self::dps_add(next, &ip[1..]);
-                }
-            }
-            '1' => {
-                if current.one.is_none() {
-                    current.one = Some(Box::new(Node::new()));
-                }
-                if let Some(next) = current.one.as_mut() {
-                    Self::dps_add(next, &ip[1..]);
-                }
-            }
-            _ => panic!("IP parsing error! Invalid IP: {:?}", ip),
-        }
+        let next = Self::get_or_create_next(current, ip[0]);
+        Self::dps_add(next, &ip[1..]);
     }
 
     fn dps_del(current: &mut Box<Node>, ip: &[char]) {
         if ip.is_empty() {
             current.interface = false;
         }
-        match ip[0] {
+        if let Some(next) = Self::get_next(current, ip[0]) {
+            Self::dps_del(next, &ip[1..]);
+        }
+    }
+
+    fn get_or_create_next(current: &mut Box<Node>, ch: char) -> &mut Box<Node> {
+        match ch {
+            '0' => {
+                current.zero.get_or_insert_with(|| Box::new(Node::new()))
+            }
+            '1' => {
+                current.one.get_or_insert_with(|| Box::new(Node::new()))
+            }
+            _ => panic!("Invalid char input: {:?}", ch),
+        }
+    }
+
+    fn get_next(current: &mut Box<Node>, ch: char) -> Option<&mut Box<Node>> {
+        match ch {
             '0' => {
                 if let Some(next) = current.zero.as_mut() {
-                    Self::dps_del(next, &ip[1..]);
+                    Some(next)
+                } else {
+                    None
                 }
             }
             '1' => {
                 if let Some(next) = current.one.as_mut() {
-                    Self::dps_del(next, &ip[1..]);
+                    Some(next)
+                } else {
+                    None
                 }
             }
-            _ => (),
+            _ => panic!("Invalid char input: {:?}", ch),
         }
     }
 }
