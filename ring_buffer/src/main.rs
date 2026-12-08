@@ -1,9 +1,10 @@
+use std::fmt::Debug;
+
 #[derive(Debug)]
 struct RingBuffer {
-    // Suggested representation: slots, head, and len.
-    // `head` is the physical index of the oldest logical element.
-    slots: Vec<Option<i64>>,
-    head: usize,
+    head: *mut i64,
+    oldest_idx: usize,
+    cap: usize,
     len: usize,
 }
 
@@ -11,8 +12,9 @@ impl RingBuffer {
     fn new(initial_capacity: usize) -> Self {
         let capacity = initial_capacity.max(1);
         Self {
-            slots: vec![None; capacity],
-            head: 0,
+            head: alloc_i64(initial_capacity),
+            oldest_idx: 0,
+            cap: initial_capacity,
             len: 0,
         }
     }
@@ -26,33 +28,66 @@ impl RingBuffer {
     }
 
     fn capacity(&self) -> usize {
-        self.slots.len()
+        self.cap
     }
 
     fn grow(&mut self) {
-        // TODO: allocate a larger array and copy the logical sequence so that
-        // the oldest element is stored at index 0 afterwards.
-        todo!()
+        let new_array = alloc_i64(self.cap * 2);
+        for i in self.oldest_idx..self.oldest_idx + self.len {
+            unsafe {
+                *new_array.add(i - self.oldest_idx) = *self.head.add(i % self.cap);
+            }
+        }
+        self.oldest_idx = 0;
+        self.cap = self.cap * 2;
+        self.head = new_array;
     }
 
     fn push_back(&mut self, value: i64) {
-        // TODO: grow if full, then insert at the logical tail.
-        todo!()
+        if self.cap == self.len {
+            self.grow();
+        }
+        unsafe {
+            *self.head.add((self.oldest_idx + self.len) % self.cap) = value;
+        }
+        self.len += 1;
     }
 
     fn pop_front(&mut self) -> Option<i64> {
-        // TODO: remove the oldest element and advance the head circularly.
-        todo!()
+        if self.len == 0 {
+            return None;
+        }
+        let old_idx = self.oldest_idx;
+        self.oldest_idx = (self.oldest_idx + 1) % self.cap;
+        self.len -= 1;
+        unsafe {
+            Some(*self.head.add(old_idx))
+        }
     }
 
     fn get(&self, logical_index: usize) -> Option<i64> {
-        // TODO: translate a logical index into a physical index.
-        todo!()
+        if logical_index >= self.len {
+            return None;
+        }
+        unsafe {
+            Some(*self.head.add((self.oldest_idx + logical_index) % self.cap))
+        }
     }
 
     fn to_vec(&self) -> Vec<i64> {
-        // TODO: return the logical contents from oldest to newest.
-        todo!()
+        let mut vec = Vec::new();
+        for i in self.oldest_idx..self.oldest_idx + self.len {
+            unsafe {
+                vec.push(*self.head.add(i % self.cap));
+            }
+        }
+        vec
+    }
+}
+
+impl Drop for RingBuffer {
+    fn drop(&mut self) {
+        dealloc_i64(self.head, self.cap);
     }
 }
 
@@ -71,4 +106,14 @@ fn main() {
 
     println!("{} / {}: {:?}", readings.len(), readings.capacity(), readings.to_vec());
     println!("oldest: {:?}, newest: {:?}", readings.get(0), readings.get(readings.len() - 1));
+}
+
+
+fn alloc_i64(size: usize) -> *mut i64 {
+    let layout = std::alloc::Layout::array::<i64>(size).unwrap();
+    unsafe { std::alloc::alloc(layout) as *mut i64 }
+}
+fn dealloc_i64(ptr: *mut i64, size: usize) {
+    let layout = std::alloc::Layout::array::<i64>(size).unwrap();
+    unsafe { std::alloc::dealloc(ptr as *mut u8, layout); }
 }
