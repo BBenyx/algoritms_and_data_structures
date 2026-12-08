@@ -20,7 +20,7 @@ impl Node {
             next: None,
         }
     }
-    
+
     fn new_with_next(wagon: WagonInfo, next: Option<Box<Node>>) -> Self {
         Self {
             wagon,
@@ -66,7 +66,7 @@ impl Train {
         } else {
             self.id_set.insert(wagon.id, ());
         }
-        
+
         let next = self.head.take();
         self.head = Some(Box::new(Node::new_with_next(wagon, next)));
         self.len += 1;
@@ -95,7 +95,7 @@ impl Train {
         } else {
             self.id_set.insert(wagon.id, ());
         }
-        
+
         let mut current = &mut self.head;
         while let Some(node) = current {
             if node.wagon.id == existing_id {
@@ -110,8 +110,26 @@ impl Train {
     }
 
     fn remove(&mut self, id: u32) -> Option<WagonInfo> {
-        // TODO: unlink the matching node without losing the rest of the list.
-        todo!()
+        if self.id_set.get(&id).is_none() {
+            return None;
+        } else {
+            self.id_set.remove(&id);
+        }
+        let mut current = &mut self.head;
+        while let Some(node) = current {
+            
+            if let Some(next) = &mut node.next
+                && next.wagon.id == id
+                && let Some(mut tmp_node) = node.next.take() {
+                
+                let removed_next = tmp_node.next.take();
+                node.next = removed_next;
+                
+                return Some(tmp_node.wagon)
+            };
+            current = &mut node.next;
+        }
+        None
     }
 
     fn reverse(&mut self) {
