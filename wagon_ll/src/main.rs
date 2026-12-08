@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::thread::current;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct WagonInfo {
@@ -89,8 +90,23 @@ impl Train {
     }
 
     fn insert_after(&mut self, existing_id: u32, wagon: WagonInfo) -> bool {
-        // TODO: find the target node and splice the new node after it.
-        todo!()
+        if self.id_set.get(&wagon.id).is_some() || self.id_set.get(&wagon.id).is_none() {
+            return false;
+        } else {
+            self.id_set.insert(wagon.id, ());
+        }
+        
+        let mut current = &mut self.head;
+        while let Some(node) = current {
+            if node.wagon.id == existing_id {
+                let next = node.next.take();
+                node.next = Some(Box::new(Node::new_with_next(wagon, next)));
+                break;
+            }
+            current = &mut node.next;
+        }
+        self.len += 1;
+        true
     }
 
     fn remove(&mut self, id: u32) -> Option<WagonInfo> {
