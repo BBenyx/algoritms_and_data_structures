@@ -224,21 +224,58 @@ fn bfs_spread(graph: &BunnyGraph, rusty: &mut Vec<bool>, currents: Vec<usize>) -
     bfs_spread(graph, rusty, new_level) + 1
 }
 
-/*fn luckiest_unluckiest(graph: &BunnyGraph) -> ((usize, usize), (usize, usize)) {
+/*fn weighted_spread(graph: &BunnyGraph, from: usize) -> Vec<usize> {
+    let mut order = Vec::new();
+    let mut remaining = Vec::new();
+    let mut rust = vec![false; graph.graph.len()];
+    let mut current = from;
+
+    loop {
+        let mut next = current;
+        for arc in graph.graph[current].edges {
+            if !rust[arc.to] {
+                rust[arc.to] = true;
+                if next == current {
+                    next = arc.to;
+                } else {
+                    remaining.push(arc.to);
+                }
+            }
+        }
+        if next == current {
+            let Some(node) = remaining.pop() else {
+                break
+            };
+            current = node;
+        }
+    }
+
+    todo!()
+}*/
+
+fn luckiest_unluckiest(graph: &BunnyGraph) -> ((usize, usize), (usize, usize)) {
     let mut min: usize = 0;
     let mut min_val: usize = usize::MAX;
     let mut max: usize = 0;
     let mut max_val: usize = 0;
-    
+
     for node in 0..graph.graph.len() {
-        
+        let time = days_to_rusty_bunny(graph, node);
+        if time < min_val {
+            min = node;
+            min_val = time;
+        }
+        if time > max_val {
+            max = node;
+            max_val = time;
+        }
     }
-    
-    todo!()
-}*/
+
+    ((min, min_val),(max, max_val))
+}
 
 pub fn main() {
     let mesh = load_mesh("bunny.txt");
     let graph = BunnyGraph::new(mesh);
-    println!("{:?}", days_to_rusty_bunny(&graph, 999));
+    println!("{:?}", luckiest_unluckiest(&graph));
 }
