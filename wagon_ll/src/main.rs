@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct WagonInfo {
     id: u32,
@@ -10,15 +12,36 @@ struct Node {
     next: Option<Box<Node>>,
 }
 
+impl Node {
+    fn new(wagon: WagonInfo) -> Self {
+        Self {
+            wagon,
+            next: None,
+        }
+    }
+    
+    fn new_with_next(wagon: WagonInfo, next: Option<Box<Node>>) -> Self {
+        Self {
+            wagon,
+            next,
+        }
+    }
+}
+
 #[derive(Debug)]
 struct Train {
     head: Option<Box<Node>>,
+    id_set: HashMap<u32, ()>,
     len: usize,
 }
 
 impl Train {
     fn new() -> Self {
-        Self { head: None, len: 0 }
+        Self {
+            head: None,
+            id_set: HashMap::new(),
+            len: 0
+        }
     }
 
     fn len(&self) -> usize {
@@ -30,18 +53,39 @@ impl Train {
     }
 
     fn contains(&self, id: u32) -> bool {
-        // TODO: traverse the list.
-        todo!()
+        if let Some(_) = self.id_set.get(&id) {
+            return true;
+        }
+        false
     }
 
     fn push_front(&mut self, wagon: WagonInfo) -> bool {
-        // TODO: reject duplicate IDs and attach a new node at the head.
-        todo!()
+        if self.id_set.get(&wagon.id).is_some() {
+            return false;
+        } else {
+            self.id_set.insert(wagon.id, ());
+        }
+        
+        let next = self.head.take();
+        self.head = Some(Box::new(Node::new_with_next(wagon, next)));
+        self.len += 1;
+        true
     }
 
     fn push_back(&mut self, wagon: WagonInfo) -> bool {
-        // TODO: reject duplicate IDs and walk to the final `next` link.
-        todo!()
+        if self.id_set.get(&wagon.id).is_some() {
+            return false;
+        } else {
+            self.id_set.insert(wagon.id, ());
+        }
+        let mut current = &mut self.head;
+
+        while let Some(node) = current {
+            current = &mut node.next;
+        }
+        *current = Some(Box::new(Node::new(wagon)));
+        self.len += 1;
+        true
     }
 
     fn insert_after(&mut self, existing_id: u32, wagon: WagonInfo) -> bool {
