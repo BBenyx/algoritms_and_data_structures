@@ -1,5 +1,5 @@
 mod triangles;
 
 fn main() {
-    println!("Hello, world!");
+    triangles::main();
 }
