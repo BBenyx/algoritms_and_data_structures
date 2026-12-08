@@ -92,7 +92,6 @@ impl Edge {
 #[derive(Debug)]
 struct TriangleNode {
     triangle: Triangle,
-    rusty: bool,
     edges: Vec<Arc>,
 }
 
@@ -100,7 +99,6 @@ impl TriangleNode {
     fn new(from: Triangle) -> Self {
         Self {
             triangle: from,
-            rusty: false,
             edges: Vec::new(),
         }
     }
@@ -203,9 +201,44 @@ fn load_mesh(filename: &str) -> Vec<Triangle> {
     graph
 }
 
+fn days_to_rusty_bunny(graph: &BunnyGraph, from: usize) -> usize {
+    assert!(graph.graph.len() > from, "The patient zero index is out of bounds!");
+    let mut rusty = vec![false; graph.graph.len()];
+    let patient0 = vec![from];
+
+    bfs_spread(graph, &mut rusty, patient0)
+}
+
+fn bfs_spread(graph: &BunnyGraph, rusty: &mut Vec<bool>, currents: Vec<usize>) -> usize {
+    if currents.is_empty() { return 0; }
+
+    let mut new_level = Vec::new();
+    for node in currents {
+        for arc in &graph.graph[node].edges {
+            if !rusty[arc.to] {
+                rusty[arc.to] = true;
+                new_level.push(arc.to)
+            }
+        }
+    }
+    bfs_spread(graph, rusty, new_level) + 1
+}
+
+/*fn luckiest_unluckiest(graph: &BunnyGraph) -> ((usize, usize), (usize, usize)) {
+    let mut min: usize = 0;
+    let mut min_val: usize = usize::MAX;
+    let mut max: usize = 0;
+    let mut max_val: usize = 0;
+    
+    for node in 0..graph.graph.len() {
+        
+    }
+    
+    todo!()
+}*/
 
 pub fn main() {
     let mesh = load_mesh("bunny.txt");
     let graph = BunnyGraph::new(mesh);
-    println!("{:?}", graph.graph[0]);
+    println!("{:?}", days_to_rusty_bunny(&graph, 999));
 }
