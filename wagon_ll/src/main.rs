@@ -133,8 +133,24 @@ impl Train {
     }
 
     fn reverse(&mut self) {
-        // TODO: reverse the links in one pass using prev/current/next links.
-        todo!()
+        let mut current = match &mut self.head {
+            Some(ptr) => ptr.next.take(),
+            None => return,
+        };
+        let mut prev = self.head.take();
+        let mut next = match &mut current {
+            Some(ptr) => ptr.next.take(),
+            None => None,
+        };
+
+        while next.is_some() {
+            current.as_mut().unwrap().next = prev;
+            prev = current;
+            current = next;
+            next = current.as_mut().unwrap().next.take();
+        }
+        current.as_mut().unwrap().next = prev;
+        self.head = current;
     }
 
     fn total_load(&self) -> u64 {
